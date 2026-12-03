@@ -1,6 +1,21 @@
 import { Link } from 'react-router-dom';
+import { useReadingList } from '../context/ReadingListContext';
 
 export default function BookCard({ book }) {
+  const { readingList, addBook, removeBook } = useReadingList();
+
+  const isInReadingList = readingList.some(
+    (item) => item.id === book.id
+  );
+
+  function handleReadingListAction() {
+    if (isInReadingList) {
+      removeBook(book.id);
+    } else {
+      addBook(book);
+    }
+  }
+
   return (
     <article className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
       <div className="flex h-44 items-center justify-center bg-gradient-to-br from-indigo-100 to-purple-100">
@@ -24,12 +39,26 @@ export default function BookCard({ book }) {
           ISBN: {book.isbn}
         </p>
 
-        <Link
-          to={`/books/${book.id}`}
-          className="mt-5 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
-        >
-          View details
-        </Link>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link
+            to={`/books/${book.id}`}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          >
+            View details
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleReadingListAction}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              isInReadingList
+                ? 'bg-red-100 text-red-700 hover:bg-red-200'
+                : 'bg-green-100 text-green-700 hover:bg-green-200'
+            }`}
+          >
+            {isInReadingList ? 'Remove from List' : 'Add to List'}
+          </button>
+        </div>
       </div>
     </article>
   );

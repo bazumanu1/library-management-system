@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
 import BookGrid from '../components/BookGrid';
+import Navbar from '../components/Navbar';
 import SearchBar from '../components/SearchBar';
 
 export default function HomePage() {
@@ -20,6 +21,8 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-gray-50">
+      <Navbar />
+
       <header className="bg-indigo-950 px-6 py-14 text-white">
         <div className="mx-auto max-w-7xl">
           <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-indigo-300">
