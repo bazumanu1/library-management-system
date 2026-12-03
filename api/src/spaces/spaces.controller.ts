@@ -9,10 +9,10 @@ import { SpacesService } from './spaces.service.js';
 
 @Controller('spaces')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.LIBRARIAN)
 export class SpacesController {
   constructor(private readonly service: SpacesService) {}
 
+  // Patrons need to discover bookable spaces; all reads still require JWT auth.
   @Get()
   findAll() { return this.service.findAll(); }
 
@@ -20,11 +20,14 @@ export class SpacesController {
   findOne(@Param('id', ParseIntPipe) id: number) { return this.service.findOne(id); }
 
   @Post()
+  @Roles(Role.LIBRARIAN)
   create(@Body() dto: CreateSpaceDto) { return this.service.create(dto); }
 
   @Patch(':id')
+  @Roles(Role.LIBRARIAN)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateSpaceDto) { return this.service.update(id, dto); }
 
   @Delete(':id')
+  @Roles(Role.LIBRARIAN)
   remove(@Param('id', ParseIntPipe) id: number) { return this.service.remove(id); }
 }

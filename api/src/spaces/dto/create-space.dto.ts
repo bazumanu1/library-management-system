@@ -1,8 +1,9 @@
-import { IsBoolean, IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Min } from 'class-validator';
 
 export class CreateSpaceDto {
   @IsString()
-  @MinLength(1)
+  @IsNotEmpty()
+  @Matches(/\S/, { message: 'name must not be blank' })
   name!: string;
 
   @IsOptional()

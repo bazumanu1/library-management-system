@@ -5,7 +5,8 @@ export class CreateBookingDto {
   @Min(1)
   spaceId!: number;
 
-  // Date-only ISO form with calendar validation (including leap-day rules).
+  // The regex limits this to a date-only value; strict IsDateString also rejects
+  // impossible calendar dates such as 2026-02-30.
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsDateString({ strict: true })
   bookingDate!: string;

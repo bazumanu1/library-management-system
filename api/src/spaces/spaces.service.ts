@@ -9,7 +9,7 @@ export class SpacesService {
   constructor(private readonly prisma: PrismaService) {}
 
   findAll() {
-    return this.prisma.space.findMany({ orderBy: { name: 'asc' } });
+    return this.prisma.space.findMany({ where: { isAvailable: true }, orderBy: { name: 'asc' } });
   }
 
   async findOne(id: number) {
@@ -29,9 +29,16 @@ export class SpacesService {
 
   async remove(id: number) {
     await this.findOne(id);
+    const bookingCount = await this.prisma.booking.count({ where: { spaceId: id } });
+    if (bookingCount > 0) {
+      throw new ConflictException('A space with existing bookings cannot be deleted; mark it unavailable instead');
+    }
+
     try {
       return await this.prisma.space.delete({ where: { id } });
     } catch (error) {
+      // A booking may have been created after the count; preserve it and turn
+      // the FK constraint into a useful 409 rather than risking data loss.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
         throw new ConflictException('A space with existing bookings cannot be deleted; mark it unavailable instead');
       }
