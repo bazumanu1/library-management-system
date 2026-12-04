@@ -46,3 +46,31 @@ describe('BookingsService booking validation and conflicts', () => {
     await expect(invalidTime.service.create(5, { ...futureBooking(), startTime: '11:00', endTime: '10:00' })).rejects.toMatchObject({ status: 400 });
   });
 });
+
+
+describe('BookingsService weekly calendar', () => {
+  it('returns only active bookings within a valid seven-day range', async () => {
+    const findMany = vi.fn().mockResolvedValue([{ id: 9, status: BookingStatus.CONFIRMED }]);
+    const prisma = { booking: { findMany } } as unknown as PrismaService;
+    const service = new BookingsService(prisma);
+
+    await expect(service.getWeeklyCalendar('2026-12-07', '2026-12-13')).resolves.toEqual([
+      { id: 9, status: BookingStatus.CONFIRMED },
+    ]);
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
+      }),
+      select: expect.objectContaining({ space: expect.any(Object) }),
+    }));
+  });
+
+  it('rejects invalid dates and ranges longer than seven days', async () => {
+    const prisma = { booking: { findMany: vi.fn() } } as unknown as PrismaService;
+    const service = new BookingsService(prisma);
+
+    await expect(service.getWeeklyCalendar('2026-02-30', '2026-03-01')).rejects.toMatchObject({ status: 400 });
+    await expect(service.getWeeklyCalendar('2026-12-01', '2026-12-09')).rejects.toMatchObject({ status: 400 });
+    expect(prisma.booking.findMany).not.toHaveBeenCalled();
+  });
+});
