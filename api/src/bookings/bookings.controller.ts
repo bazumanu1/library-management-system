@@ -14,7 +14,7 @@ export class BookingsController {
   constructor(private readonly service: BookingsService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuardGuard)
+  @UseGuards(JwtAuthGuard)
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateBookingDto) {
     return this.service.create(req.user.id, dto);
   }
