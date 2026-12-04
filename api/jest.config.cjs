@@ -1,17 +1,29 @@
 module.exports = {
-  extensionsToTreatAsEsm: ['.ts'],
   testEnvironment: 'node',
-  testMatch: ['<rootDir>/src/borrow-requests/fine-calculator.spec.ts'],
+
+  testMatch: [
+    '<rootDir>/src/borrow-requests/fine-calculator.jest.spec.ts',
+  ],
+
   transform: {
-    '^.+\\.ts$': ['ts-jest', {
-      useESM: true,
-      tsconfig: {
-        module: 'NodeNext',
-        moduleResolution: 'NodeNext',
-        target: 'ES2022',
-        esModuleInterop: true,
+    '^.+\\.tsx?$': [
+      'ts-jest',
+      {
+        useESM: false,
+        tsconfig: {
+          module: 'CommonJS',
+          moduleResolution: 'Node10',
+          target: 'ES2022',
+          esModuleInterop: true,
+          isolatedModules: true,
+          resolvePackageJsonExports: false,
+          ignoreDeprecations: '6.0',
+        },
       },
-    }],
+    ],
   },
-  moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
+
+  moduleNameMapper: {
+    '^(\\.{1,2}/.*)\\.js$': '$1',
+  },
 };
