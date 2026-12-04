@@ -2,7 +2,7 @@
 
 A full-stack library management application designed to support access to learning resources and study spaces. The project aligns with **UN Sustainable Development Goal 4: Quality Education** by helping patrons discover library materials, manage reading lists, request books, and reserve study spaces.
 
-> **Capstone status:** The application is under active capstone development. The API and frontend have not yet been deployed publicly. Live URLs and final screenshots must be added after deployment and final QA. The weekly booking calendar is the proposed advanced feature and must not be considered complete until its API, UI, and tests have been implemented.
+> **Capstone status:** The weekly study-space booking calendar API and React interface have been added to the current feature branch. Automated test/build verification and production deployment are still pending. The API and frontend have not yet been deployed publicly. Live URLs and final screenshots must be added after deployment and final QA.
 
 ## Current functionality
 
