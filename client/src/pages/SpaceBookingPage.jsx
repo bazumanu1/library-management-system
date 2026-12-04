@@ -25,7 +25,7 @@ function addDays(value, amount) {
 
 function timeLabel(value) {
   if (!value) return '';
-  const match = String(value).match(/T(\\d{2}:\\d{2})/);
+  const match = String(value).match(/T(\d{2}:\d{2})/);
   return match ? match[1] : String(value).slice(0, 5);
 }
 
