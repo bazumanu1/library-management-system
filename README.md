@@ -14,17 +14,23 @@ A full-stack library management application designed to support access to learni
 - Borrow lifecycle tracking: pending, approved, rejected, borrowed, and returned.
 - Due-date handling and overdue fine calculation.
 - Study-space listing and booking requests.
+- Authenticated weekly study-space calendar showing occupied pending and confirmed slots without exposing other patrons' identities.
 - Booking overlap validation to prevent conflicting active reservations.
 
 ### Frontend
 - React application with book catalog and book detail pages.
 - Login and registration pages.
 - Reading-list state managed through React context and browser storage.
-- Protected study-space booking page.
+- Protected study-space booking page connected to the API, including real space selection and booking submission.
+- Weekly availability calendar with previous/next-week navigation.
 - API requests handled through Axios, with JWT attached to authenticated requests.
 
-### Planned capstone enhancement
-- **Weekly study-space booking calendar:** to be completed end-to-end (API data retrieval, calendar UI, validation, and tests). This is a planned feature, not yet a completed feature.
+### Advanced capstone feature — weekly study-space booking calendar
+- Authenticated API endpoint: `GET /bookings/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` (maximum seven-day range).
+- Displays pending and confirmed occupied slots for each available space.
+- Hides other patrons' identities from the calendar response.
+- React interface supports week navigation and submits booking requests to `POST /bookings`.
+- Automated unit and HTTP endpoint tests have been added; run the test and build commands below before treating the feature as verified.
 
 ## Technology stack
 
