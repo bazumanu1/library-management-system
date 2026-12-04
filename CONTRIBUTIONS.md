@@ -12,7 +12,7 @@ The repository uses a feature branch to organise the work. The solo workflow doe
 |---|---|
 | Backend | Developed and integrated NestJS API functionality for authentication, role-based access, catalog management, borrow requests, borrowing status transitions, fine calculation, study spaces, and bookings. |
 | Database | Worked with Prisma and PostgreSQL models and migrations for users, books, genres, borrow requests, study spaces, bookings, and reviews. |
-| Frontend | Developed the React application structure, catalog and book-detail pages, authentication pages, reading-list state, protected routes, and study-space booking interface. |
+| Frontend | Developed the React application structure, catalog and book-detail pages, authentication pages, reading-list state, protected routes, and API-connected study-space booking interface with weekly availability calendar. |
 | Testing | Added and ran tests for borrowing fine calculation and project build/test checks during development. |
 | Version control | Organised work in the `feature/borrow-tracking-space-bookings` branch and maintained the project repository. |
 | Documentation and delivery | Preparing the README, deployment guide, contribution record, demo, and production deployment. |
@@ -22,7 +22,7 @@ The repository uses a feature branch to organise the work. The solo workflow doe
 The following items must be completed before describing the capstone as finished:
 
 - Deploy the API and frontend and verify both public URLs.
-- Implement the selected advanced feature end-to-end: weekly study-space booking calendar.
+- Run and verify the weekly study-space booking calendar feature end-to-end, including its new API endpoint, React interface, and automated tests.
 - Expand end-to-end coverage for critical authentication, role, borrowing, and booking flows.
 - Capture genuine screenshots of the final running application.
 - Update the README and deployment record with verified production details.
