@@ -64,7 +64,7 @@ npm run build
 
 Publish the generated `dist/` directory using a static hosting provider.
 
-Set the frontend environment variable at build time:
+Copy `client/.env.example` to `client/.env` for local development. Set the frontend environment variable in the hosting dashboard at build time:
 
 ```env
 VITE_API_URL=https://YOUR-PUBLIC-API-URL
