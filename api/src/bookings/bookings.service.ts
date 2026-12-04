@@ -61,6 +61,19 @@ export class BookingsService {
     }
   }
 
+  findMyBookings(userId: number) {
+    return this.prisma.booking.findMany({
+      where: { userId },
+      orderBy: [
+        { bookingDate: 'asc' },
+        { startTime: 'asc' },
+      ],
+      include: {
+        space: true,
+      },
+    });
+  }
+
   findAll() {
     return this.prisma.booking.findMany({
       orderBy: [{ bookingDate: 'asc' }, { startTime: 'asc' }],

@@ -19,6 +19,12 @@ export class BookingsController {
     return this.service.create(req.user.id, dto);
   }
 
+  @Get('my-bookings')
+  @UseGuards(JwtAuthGuard)
+  findMyBookings(@Req() req: AuthenticatedRequest) {
+    return this.service.findMyBookings(req.user.id);
+  }
+
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.LIBRARIAN)
