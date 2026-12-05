@@ -56,7 +56,18 @@ async function main() {
     });
   }
 
-  console.log('Seeding completed: 4 genres and 16 books processed.');
+  const sampleSpaces = [
+    { name: 'Quiet Study Room', description: 'Individual quiet study area', capacity: 1, location: 'Ground floor' },
+    { name: 'Group Study Room', description: 'Collaborative study space', capacity: 6, location: 'First floor' },
+  ];
+  for (const space of sampleSpaces) {
+    // Migration creates the table but no records. Only insert a sample where no
+    // same-name record exists, preserving any administrator-edited details.
+    const existing = await prisma.space.findFirst({ where: { name: space.name }, select: { id: true } });
+    if (!existing) await prisma.space.create({ data: space });
+  }
+
+  console.log('Seeding completed: 4 genres, 16 books, and sample spaces ensured.');
 }
 
 main()

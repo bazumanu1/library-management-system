@@ -1,179 +1,219 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import api from '../services/api';
+import Navbar from '../components/Navbar';
 
-const initialForm = {
-  space: '',
-  date: '',
-  startTime: '',
-  endTime: '',
-};
+function toDateInput(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
-const spaces = [
-  'Study Room 1',
-  'Study Room 2',
-  'Computer Lab',
-  'Discussion Room',
-];
-const minBookingDate = new Date().toLocaleDateString('en-CA');
+function startOfWeek(value) {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  const day = date.getDay();
+  date.setDate(date.getDate() - (day === 0 ? 6 : day - 1));
+  return date;
+}
+
+function addDays(value, amount) {
+  const date = new Date(value);
+  date.setDate(date.getDate() + amount);
+  return date;
+}
+
+function timeLabel(value) {
+  if (!value) return '';
+  const match = String(value).match(/T(\d{2}:\d{2})/);
+  return match ? match[1] : String(value).slice(0, 5);
+}
+
+function dateLabel(value) {
+  return value.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
 
 export default function SpaceBookingPage() {
-  const [form, setForm] = useState(initialForm);
+  const [spaces, setSpaces] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [form, setForm] = useState({
+    spaceId: '',
+    bookingDate: toDateInput(new Date()),
+    startTime: '10:00',
+    endTime: '11:00',
+  });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [notice, setNotice] = useState('');
 
-  function handleChange(event) {
-    setForm({
-      ...form,
-      [event.target.name]: event.target.value,
-    });
+  const days = useMemo(
+    () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
+    [weekStart],
+  );
+  const from = toDateInput(days[0]);
+  const to = toDateInput(days[6]);
+
+  const loadCalendar = useCallback(async () => {
+    setLoading(true);
     setError('');
-    setSuccess('');
+    try {
+      const [spacesResponse, bookingsResponse] = await Promise.all([
+        api.get('/spaces'),
+        api.get('/bookings/calendar', { params: { from, to } }),
+      ]);
+      setSpaces(spacesResponse.data);
+      setBookings(bookingsResponse.data);
+      setForm((previous) => ({
+        ...previous,
+        spaceId: previous.spaceId || String(spacesResponse.data[0]?.id || ''),
+      }));
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Unable to load the booking calendar. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, [from, to]);
+
+  useEffect(() => {
+    loadCalendar();
+  }, [loadCalendar]);
+
+  function bookingsFor(spaceId, day) {
+    const key = toDateInput(day);
+    return bookings.filter((booking) => (
+      booking.spaceId === spaceId
+      && String(booking.bookingDate).slice(0, 10) === key
+    ));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError('');
-    setSuccess('');
-
-    if (!form.space || !form.date || !form.startTime || !form.endTime) {
-      setError('Please complete all booking fields.');
+    setNotice('');
+    if (!form.spaceId) {
+      setError('There are no available spaces to book at the moment.');
       return;
     }
 
-    const startMinutes = form.startTime
-      .split(':')
-      .reduce((hours, minutes) => Number(hours) * 60 + Number(minutes));
-    const endMinutes = form.endTime
-      .split(':')
-      .reduce((hours, minutes) => Number(hours) * 60 + Number(minutes));
-
-    if (endMinutes <= startMinutes) {
-      setError('The end time must be later than the start time.');
-      return;
+    setSubmitting(true);
+    try {
+      await api.post('/bookings', {
+        spaceId: Number(form.spaceId),
+        bookingDate: form.bookingDate,
+        startTime: form.startTime,
+        endTime: form.endTime,
+      });
+      setNotice('Your booking request has been submitted. It will appear on the calendar as pending.');
+      const chosen = new Date(`${form.bookingDate}T12:00:00`);
+      setWeekStart(startOfWeek(chosen));
+      await loadCalendar();
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'The booking could not be submitted. Please check the details and try again.');
+    } finally {
+      setSubmitting(false);
     }
-
-    setSuccess(
-      'Your booking details are valid. This form is not connected to a booking service yet.',
-    );
   }
 
   return (
-    <main className="min-h-screen bg-gray-100 px-4 py-10">
-      <section className="mx-auto w-full max-w-xl rounded-xl bg-white p-8 shadow-lg">
-        <h1 className="mb-2 text-center text-3xl font-bold text-gray-900">
-          Book a Library Space
-        </h1>
-        <p className="mb-6 text-center text-gray-600">
-          Choose a space and booking time.
-        </p>
+    <main className="min-h-screen bg-slate-50">
+      <Navbar />
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <header className="mb-8">
+          <p className="text-sm font-semibold uppercase tracking-wider text-indigo-600">Study spaces</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Weekly booking calendar</h1>
+          <p className="mt-2 max-w-2xl text-slate-600">Check occupied study-space slots and send a reservation request. Personal details of other patrons are kept private.</p>
+        </header>
 
-        {error && (
-          <p
-            className="mb-4 rounded bg-red-100 p-3 text-sm text-red-700"
-            role="alert"
-          >
-            {error}
-          </p>
-        )}
+        {error && <div role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+        {notice && <div role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
-        {success && (
-          <p
-            className="mb-4 rounded bg-green-100 p-3 text-sm text-green-700"
-            role="status"
-          >
-            {success}
-          </p>
-        )}
+        <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">Availability</h2>
+              <p className="text-sm text-slate-500">{dateLabel(days[0])} – {dateLabel(days[6])}</p>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setWeekStart(addDays(weekStart, -7))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Previous week</button>
+              <button type="button" onClick={() => setWeekStart(startOfWeek(new Date()))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">This week</button>
+              <button type="button" onClick={() => setWeekStart(addDays(weekStart, 7))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Next week</button>
+            </div>
+          </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="space"
-              className="mb-1 block text-sm font-medium text-gray-700"
-            >
-              Library Space
-            </label>
-            <select
-              id="space"
-              name="space"
-              value={form.space}
-              onChange={handleChange}
-              required
-              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-blue-500"
-            >
-              <option value="">Select a space</option>
+          {loading ? (
+            <p className="py-8 text-center text-sm text-slate-500">Loading availability…</p>
+          ) : spaces.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-500">No bookable spaces are currently listed.</p>
+          ) : (
+            <div className="space-y-5">
               {spaces.map((space) => (
-                <option key={space} value={space}>
-                  {space}
-                </option>
+                <div key={space.id}>
+                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-semibold text-slate-900">{space.name}</h3>
+                    <span className="text-xs text-slate-500">{space.location || `Capacity: ${space.capacity}`}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                    {days.map((day) => {
+                      const dayBookings = bookingsFor(space.id, day);
+                      return (
+                        <div key={toDateInput(day)} className="min-h-24 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                          <p className="mb-2 text-xs font-semibold text-slate-600">{dateLabel(day)}</p>
+                          {dayBookings.length === 0 ? (
+                            <p className="text-xs text-emerald-700">No reservations</p>
+                          ) : (
+                            <div className="space-y-1">
+                              {dayBookings.map((booking) => (
+                                <div key={booking.id} className="rounded-md bg-amber-100 px-2 py-1 text-xs text-amber-900">
+                                  <p className="font-semibold">{timeLabel(booking.startTime)}–{timeLabel(booking.endTime)}</p>
+                                  <p>{booking.status.toLowerCase()}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               ))}
-            </select>
-          </div>
+            </div>
+          )}
+          <p className="mt-4 text-xs text-slate-500">Pending and confirmed reservations appear as occupied slots. Availability may change while you are viewing this page.</p>
+        </section>
 
-          <div>
-            <label
-              htmlFor="date"
-              className="mb-1 block text-sm font-medium text-gray-700"
-            >
-              Booking Date
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">Request a study space</h2>
+          <p className="mb-5 mt-1 text-sm text-slate-500">Choose a space, date and time. The server checks for overlapping reservations before accepting your request.</p>
+          <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+            <label className="text-sm font-medium text-slate-700">
+              Space
+              <select required value={form.spaceId} onChange={(event) => setForm({ ...form, spaceId: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5">
+                <option value="">Select a space</option>
+                {spaces.map((space) => <option key={space.id} value={space.id}>{space.name}</option>)}
+              </select>
             </label>
-            <input
-              id="date"
-              name="date"
-              type="date"
-              min={minBookingDate}
-              value={form.date}
-              onChange={handleChange}
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="startTime"
-                className="mb-1 block text-sm font-medium text-gray-700"
-              >
-                Start Time
-              </label>
-              <input
-                id="startTime"
-                name="startTime"
-                type="time"
-                value={form.startTime}
-                onChange={handleChange}
-                required
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
-              />
+            <label className="text-sm font-medium text-slate-700">
+              Date
+              <input required type="date" min={toDateInput(new Date())} value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+            </label>
+            <label className="text-sm font-medium text-slate-700">
+              Start time
+              <input required type="time" value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+            </label>
+            <label className="text-sm font-medium text-slate-700">
+              End time
+              <input required type="time" value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+            </label>
+            <div className="flex items-end">
+              <button disabled={submitting || loading || spaces.length === 0} type="submit" className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">
+                {submitting ? 'Submitting…' : 'Request booking'}
+              </button>
             </div>
-
-            <div>
-              <label
-                htmlFor="endTime"
-                className="mb-1 block text-sm font-medium text-gray-700"
-              >
-                End Time
-              </label>
-              <input
-                id="endTime"
-                name="endTime"
-                type="time"
-                value={form.endTime}
-                onChange={handleChange}
-                required
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white hover:bg-blue-700"
-          >
-            Book Space
-          </button>
-        </form>
-      </section>
+          </form>
+        </section>
+      </div>
     </main>
   );
 }
